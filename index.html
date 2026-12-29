@@ -91,7 +91,6 @@ Pick which scenarios to show and which one to use as the baseline.</p>
 <section aria-labelledby="cmp">
 <h2 id="cmp">Choose a comparison</h2>
 <div class="controls">
-<fieldset id="plan-set"><legend>Plan version</legend><div class="row"><label><input type="radio" name="plan" value="2027"> 2027 plan (current)</label><label><input type="radio" name="plan" value="2023"> 2023 plan (previous)</label></div><p class="hint">Existing and No-Build conditions apply to both versions.</p></fieldset>
 <fieldset><legend>Scenarios to show</legend><div class="row" id="types"></div></fieldset>
 <div><label class="lbl" for="base">Compare against (baseline)</label><select id="base"></select>
 <p class="hint">Each other scenario shows its change from the baseline.</p></div>
@@ -145,11 +144,11 @@ observed conditions. Questions: contact the MAG modeling team.</p>
 <script>
 (function(){
 var D=JSON.parse(document.getElementById('data').textContent);
-var S=D.scenarios,M=D.measures,byId={};S.forEach(function(s){byId[s.id]=s});
+var S=D.scenarios,I=S.filter(function(s){return s.plan!=='2023'}),M=D.measures,byId={};S.forEach(function(s){byId[s.id]=s});
 var state={plan:'2027',types:[],base:'Fiscally Constrained 2055'};
-var types=[];S.forEach(function(s){if(types.indexOf(s.type)<0)types.push(s.type)});
+var types=[];I.forEach(function(s){if(types.indexOf(s.type)<0)types.push(s.type)});
 function typeName(k){return {FC:'Fiscally Constrained 2055',Needs:'Needs 2055'}[k]||k}
-function visible(){return S.filter(function(s){return state.types.indexOf(s.type)>=0&&(s.plan===null||s.plan===state.plan)})}
+function visible(){return I.filter(function(s){return state.types.indexOf(s.type)>=0})}
 function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
 function fmt(v,m){if(v===null)return 'Not modeled';
  if(m.kind==='share')return (v*100).toFixed(m.digits)+'%';
@@ -194,16 +193,13 @@ function renderTable(vis,base){
  document.getElementById('tbl').innerHTML='<div class="table-wrap" role="region" aria-label="Results table" tabindex="0"><table><caption>'+esc(cap)+'.</caption><thead><tr>'+head+'</tr></thead><tbody>'+rows+'</tbody></table></div>'}
 function renderControls(){
  var h='';
- var hasPlans=S.some(function(s){return s.plan==='2023'});
- document.getElementById('plan-set').hidden=!hasPlans;
- document.querySelectorAll('input[name=plan]').forEach(function(r){r.checked=r.value===state.plan});
  var vis=visible();
  document.getElementById('types').innerHTML=types.map(function(t,i){
   return '<label><input type="checkbox" name="type" value="'+esc(t)+'"'+(state.types.indexOf(t)>=0?' checked':'')+'> '+esc(t)+'</label>'}).join('');
  var sel='<option value="">None (values only)</option>'+vis.map(function(s){return '<option value="'+esc(s.id)+'"'+(s.id===state.base?' selected':'')+'>'+esc(s.label)+'</option>'}).join('');
  document.getElementById('base').innerHTML=sel;
  }
-function resolve(k){var t=typeName(k),pool=S.filter(function(s){return s.type===t&&(s.plan===null||s.plan===state.plan)});return pool.length?pool[0].id:''}
+function resolve(k){var t=typeName(k),pool=I.filter(function(s){return s.type===t});return pool.length?pool[0].id:''}
 function render(){
  var vis=visible(),base=baseScenario(vis);
  if(!base&&state.base&&vis.length){var first=vis[0];state.base=''}
@@ -220,9 +216,7 @@ state.types=['Fiscally Constrained 2055','Needs 2055'];state.base='';
 state.base=resolve('FC');
 if(location.hash.length>1)readHash();
 document.addEventListener('change',function(e){var t=e.target;
- if(t.name==='plan'){var prev=byId[state.base];state.plan=t.value;
-  if(prev){var same=visible().filter(function(s){return s.type===prev.type})[0];state.base=same?same.id:''}}
- else if(t.name==='type'){state.types=[].slice.call(document.querySelectorAll('input[name=type]:checked')).map(function(c){return c.value});
+ if(t.name==='type'){state.types=[].slice.call(document.querySelectorAll('input[name=type]:checked')).map(function(c){return c.value});
   if(!visible().some(function(s){return s.id===state.base}))state.base=''}
  else if(t.id==='base'){state.base=t.value}
  else return;
