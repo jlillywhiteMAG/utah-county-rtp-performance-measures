@@ -211,9 +211,8 @@ function readHash(){var p=new URLSearchParams(location.hash.slice(1));
  var show=(p.get('show')||'').split('|').filter(function(t){return types.indexOf(t)>=0});
  if(show.length)state.types=show;
  if(p.has('base'))state.base=p.get('base')==='none'?'':p.get('base')}
-// default: Needs 2055 vs Fiscally Constrained 2055
-state.types=['Fiscally Constrained 2055','Needs 2055'];state.base='';
-state.base=resolve('FC');
+// default: all current scenarios compared with the 2027 base year
+state.types=types.slice();state.base='BY_2027';
 if(location.hash.length>1)readHash();
 document.addEventListener('change',function(e){var t=e.target;
  if(t.name==='type'){state.types=[].slice.call(document.querySelectorAll('input[name=type]:checked')).map(function(c){return c.value});
