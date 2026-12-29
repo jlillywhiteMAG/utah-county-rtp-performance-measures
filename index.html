@@ -92,8 +92,6 @@ Pick which scenarios to show and which one to use as the baseline.</p>
 <section aria-labelledby="cmp">
 <h2 id="cmp">Choose a comparison</h2>
 <div class="controls">
-<div><span class="lbl" style="font-weight:600;display:block;margin-bottom:.35rem" id="pl">Quick comparisons</span>
-<div class="presets" id="presets" role="group" aria-labelledby="pl"></div></div>
 <fieldset id="plan-set"><legend>Plan version</legend><div class="row"><label><input type="radio" name="plan" value="2027"> 2027 plan (current)</label><label><input type="radio" name="plan" value="2023"> 2023 plan (previous)</label></div><p class="hint">Existing and No-Build conditions apply to both versions.</p></fieldset>
 <fieldset><legend>Scenarios to show</legend><div class="row" id="types"></div></fieldset>
 <div><label class="lbl" for="base">Compare against (baseline)</label><select id="base"></select>
@@ -149,11 +147,6 @@ observed conditions. Questions: contact the MAG modeling team.</p>
 (function(){
 var D=JSON.parse(document.getElementById('data').textContent);
 var S=D.scenarios,M=D.measures,byId={};S.forEach(function(s){byId[s.id]=s});
-var PRESETS=[
- {key:'needs-fc',label:'Needs vs. fiscally constrained',base:'FC',show:['FC','Needs']},
- {key:'fc-existing',label:'Future plan (FC) vs. existing',base:'Existing',show:['Existing','FC']},
- {key:'fc-nobuild',label:'Fiscally constrained vs. no-build',base:'No-Build',show:['No-Build','FC']}
-];
 var state={plan:'2027',types:[],base:'Fiscally constrained'};
 var types=[];S.forEach(function(s){if(types.indexOf(s.type)<0)types.push(s.type)});
 function typeName(k){return {FC:'Fiscally constrained',Needs:'Needs'}[k]||k}
@@ -210,14 +203,8 @@ function renderControls(){
   return '<label><input type="checkbox" name="type" value="'+esc(t)+'"'+(state.types.indexOf(t)>=0?' checked':'')+'> '+esc(t)+'</label>'}).join('');
  var sel='<option value="">None (values only)</option>'+vis.map(function(s){return '<option value="'+esc(s.id)+'"'+(s.id===state.base?' selected':'')+'>'+esc(s.label)+'</option>'}).join('');
  document.getElementById('base').innerHTML=sel;
- document.getElementById('presets').innerHTML=PRESETS.map(function(p){
-  var ids=p.show.map(function(k){return typeIds(k)});
-  var ok=p.show.every(function(k){return S.some(function(s){return s.type===typeName(k)})});
-  var on=ok&&state.base===resolve(p.base)&&sameTypes(p.show);
-  return '<button type="button" data-preset="'+p.key+'" aria-pressed="'+on+'"'+(ok?'':' disabled')+'>'+esc(p.label)+(ok?'':' (not yet available)')+'</button>'}).join('')}
-function typeIds(k){return k}
+ }
 function resolve(k){var t=typeName(k),pool=S.filter(function(s){return s.type===t&&(s.plan===null||s.plan===state.plan)});return pool.length?pool[0].id:''}
-function sameTypes(show){var t=show.map(typeName);return t.length===state.types.length&&t.every(function(x){return state.types.indexOf(x)>=0})}
 function render(){
  var vis=visible(),base=baseScenario(vis);
  if(!base&&state.base&&vis.length){var first=vis[0];state.base=''}
@@ -229,8 +216,6 @@ function readHash(){var p=new URLSearchParams(location.hash.slice(1));
  var show=(p.get('show')||'').split('|').filter(function(t){return types.indexOf(t)>=0});
  if(show.length)state.types=show;
  if(p.has('base'))state.base=p.get('base')==='none'?'':p.get('base')}
-function applyPreset(key){var p=PRESETS.filter(function(x){return x.key===key})[0];
- state.types=p.show.map(typeName);state.plan='2027';state.base=resolve(p.base);render()}
 // default: Needs vs fiscally constrained
 state.types=['Fiscally constrained','Needs'];state.base='';
 state.base=resolve('FC');
@@ -244,7 +229,6 @@ document.addEventListener('change',function(e){var t=e.target;
  else return;
  render();
  document.getElementById('status').textContent='Table updated.'});
-document.addEventListener('click',function(e){var b=e.target.closest('button[data-preset]');if(b&&!b.disabled){applyPreset(b.dataset.preset);document.getElementById('status').textContent='Table updated: '+b.textContent+'.'}});
 render();
 })();
 </script>
